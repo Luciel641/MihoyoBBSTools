@@ -141,6 +141,9 @@ def load_config(p_path=None):
         save_config(p_config=data)
     # 去除cookie最末尾的空格
     data["account"]["cookie"] = str(data["account"]["cookie"]).rstrip(' ')
+    token = os.getenv("TOKEN")
+    if token:
+        data["account"]["cookie"] = token.rstrip(' ')
     config = data
     log.info("Config 加载完毕")
     return data
