@@ -2,7 +2,7 @@ name: Daily Check-in
 
 on:
   schedule:
-    - cron: '0 1 * * *'
+    - cron: '7 1 * * *'
   workflow_dispatch:
 
 permissions:
