@@ -9,6 +9,9 @@ from loghelper import log, collect_push_message, drain_push_message
 from error import CookieError, StokenError
 
 
+_any_failed = False
+
+
 def find_config(ext: str) -> list:
     """
     搜索指定扩展名的配置文件
@@ -89,6 +92,8 @@ def main_multi(autorun: bool) -> tuple:
             2 - 部分失败
             3 - 有验证码触发
     """
+    global _any_failed
+    _any_failed = False
     log.info("AutoMihoyoBBS Multi User mode")
     log.info("正在搜索配置文件！")
     config_list = get_config_list()
@@ -128,6 +133,7 @@ def main_multi(autorun: bool) -> tuple:
             else:
                 # 其他未知状态归类为未执行
                 results["close"].append(i)
+        _any_failed = _any_failed or main.has_last_run_error()
         log.info(f"{i} 执行完毕")
         
         time.sleep(random.randint(3, 10))
@@ -163,4 +169,5 @@ if __name__ == "__main__":
     # 使用 PushHandler 实例，保持与其他推送处理方式一致
     push_handler = push.PushHandler()
     push_handler.push(task_status, task_push_message)
+    main.exit_when_fail(task_status, _any_failed)
     exit(0)

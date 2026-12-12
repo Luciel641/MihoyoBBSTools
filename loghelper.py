@@ -9,17 +9,21 @@ class PushMessageCollector:
 
     def __init__(self) -> None:
         self._messages: List[str] = []
+        self.has_error = False
 
-    def add(self, message: str) -> None:
+    def add(self, message: str, level: int = logging.INFO) -> None:
         self._messages.append(message)
+        if level >= logging.WARNING:
+            self.has_error = True
 
     def drain(self) -> str:
         message = "\n".join(self._messages)
-        self.clear()
+        self._messages.clear()
         return message
 
     def clear(self) -> None:
         self._messages.clear()
+        self.has_error = False
 
 
 push_message = PushMessageCollector()
@@ -35,7 +39,7 @@ class MihoyoBBSLogger(logging.getLoggerClass()):
                 msg = msg % args
             except (TypeError, ValueError):
                 msg = " ".join([str(msg), *map(str, args)])
-        push_message.add(msg)
+        push_message.add(msg, level)
 
 
 logging.setLoggerClass(MihoyoBBSLogger)
@@ -66,6 +70,11 @@ def collect_push_message(message: str) -> None:
 def drain_push_message() -> str:
     """取出并清空已收集的推送消息"""
     return push_message.drain()
+
+
+def has_push_error() -> bool:
+    """当前任务是否收集到 ERROR/WARNING 级别的失败消息"""
+    return push_message.has_error
 
 
 # 获取httpx的日志记录器，并将其级别设置为CRITICAL，让日志不再输出httpx的相关日志

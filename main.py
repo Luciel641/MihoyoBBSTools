@@ -1,4 +1,5 @@
 import os
+import sys
 import time
 import random
 import logging
@@ -15,7 +16,7 @@ import gamecheckin
 import hoyo_checkin
 import web_activity
 import os_cloudgames
-from loghelper import log, clear_push_message, drain_push_message
+from loghelper import log, clear_push_message, drain_push_message, has_push_error
 from error import CookieError, StokenError
 
 
@@ -24,6 +25,24 @@ class StatusCode(Enum):
     FAILURE = 1
     PARTIAL_FAILURE = 2
     CAPTCHA_TRIGGERED = 3
+
+
+_last_run_error = False
+
+
+def has_last_run_error() -> bool:
+    """最近一次 main() 执行中是否出现失败消息"""
+    return _last_run_error
+
+
+def exit_when_fail(status_code: int, has_error: bool = False) -> None:
+    """EXIT_WHEN_FAIL=on 且签到失败时，以退出码 1 结束脚本"""
+    if os.getenv("EXIT_WHEN_FAIL") != "on":
+        return
+    if status_code == StatusCode.SUCCESS.value and not has_error:
+        return
+    log.error("EXIT_WHEN_FAIL=on，检测到签到失败，脚本以错误状态退出")
+    sys.exit(1)
 
 
 def check_github_actions() -> None:
@@ -106,6 +125,7 @@ def run_web_activity() -> None:
 
 def main() -> Tuple[int, str]:
     """主执行函数"""
+    global _last_run_error
     check_github_actions()
 
     clear_push_message()
@@ -129,6 +149,7 @@ def main() -> Tuple[int, str]:
     if raise_stoken:
         raise StokenError("Stoken 异常")
 
+    _last_run_error = has_push_error()
     result_msg = drain_push_message()
     status_code = StatusCode.CAPTCHA_TRIGGERED.value if "触发验证码" in result_msg \
         else StatusCode.SUCCESS.value
@@ -151,6 +172,7 @@ def task_run() -> None:
         log.error("账号 Stoken 有问题！")
 
     push.push(status_code, push_message)
+    exit_when_fail(status_code, has_last_run_error())
 
 
 if __name__ == "__main__":

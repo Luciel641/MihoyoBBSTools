@@ -45,4 +45,5 @@ jobs:
         env:
           TOKEN: ${{ secrets.TOKEN }}
           ALLOW_GITHUB_ACTIONS: 'true'
+          EXIT_WHEN_FAIL: ${{ vars.EXIT_WHEN_FAIL || secrets.EXIT_WHEN_FAIL }}
         run: python main.py
